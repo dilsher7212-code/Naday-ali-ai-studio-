@@ -1,0 +1,6 @@
+{
+  "name": "ALI AI STUDIO",
+  "description": "Premium AI creative studio, verified Farman library, 3-scene story & voice-over studio, 3D mini games, and shop accounting system.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

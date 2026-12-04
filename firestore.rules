@@ -1,0 +1,384 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Startup connectivity check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Shared Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Entity Validators
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'language', 'soundEnabled',
+          'introEnabled', 'themeAccent', 'openingCash', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL', 'language', 'soundEnabled',
+          'introEnabled', 'themeAccent', 'openingCash', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() <= 150
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.language in ['en', 'ur', 'roman']
+        && data.soundEnabled is bool
+        && data.introEnabled is bool
+        && data.themeAccent in ['royal', 'gold', 'electric']
+        && (data.openingCash is int || data.openingCash is float) && data.openingCash >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUsedFarman(data, userId) {
+      return data.keys().hasAll(['userId', 'farmanId', 'title', 'category', 'usedAt'])
+        && data.keys().hasOnly(['userId', 'farmanId', 'title', 'category', 'usedAt'])
+        && data.userId is string && data.userId == userId
+        && data.farmanId is string && isValidId(data.farmanId) && data.farmanId.size() <= 64
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+        && data.usedAt is timestamp;
+    }
+
+    function isValidGalleryItem(data, userId) {
+      return data.keys().hasAll(['userId', 'prompt', 'style', 'aspectRatio', 'imageData', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'prompt', 'enhancedPrompt', 'style', 'aspectRatio', 'imageData', 'createdAt'])
+        && data.userId is string && data.userId == userId
+        && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 2000
+        && (!('enhancedPrompt' in data) || (data.enhancedPrompt is string && data.enhancedPrompt.size() <= 3000))
+        && data.style is string && data.style.size() >= 1 && data.style.size() <= 80
+        && data.aspectRatio is string && data.aspectRatio.size() >= 1 && data.aspectRatio.size() <= 20
+        && data.imageData is string && data.imageData.size() >= 10 && data.imageData.size() <= 800000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFarmanStory(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'farmanId', 'title', 'farmanUrdu', 'fullStoryUrdu',
+          'charactersSummary', 'scenes', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'farmanId', 'title', 'farmanUrdu', 'farmanArabic', 'fullStoryUrdu',
+          'charactersSummary', 'bgmSuggestion', 'transitions', 'scenes', 'createdAt'
+        ])
+        && data.userId is string && data.userId == userId
+        && data.farmanId is string && data.farmanId.size() >= 1 && data.farmanId.size() <= 64
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.farmanUrdu is string && data.farmanUrdu.size() >= 1 && data.farmanUrdu.size() <= 2000
+        && (!('farmanArabic' in data) || (data.farmanArabic is string && data.farmanArabic.size() <= 2000))
+        && data.fullStoryUrdu is string && data.fullStoryUrdu.size() >= 1 && data.fullStoryUrdu.size() <= 5000
+        && data.charactersSummary is string && data.charactersSummary.size() >= 1 && data.charactersSummary.size() <= 1500
+        && (!('bgmSuggestion' in data) || (data.bgmSuggestion is string && data.bgmSuggestion.size() <= 300))
+        && (!('transitions' in data) || (data.transitions is string && data.transitions.size() <= 500))
+        && data.scenes is list && data.scenes.size() == 3 && data.scenes[0] is map
+        && data.createdAt is timestamp;
+    }
+
+    function isValidVoiceRecording(data, userId) {
+      return data.keys().hasAll(['userId', 'title', 'language', 'durationSec', 'audioData', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'storyId', 'language', 'durationSec', 'audioData', 'createdAt'])
+        && data.userId is string && data.userId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && (!('storyId' in data) || (data.storyId is string && data.storyId.size() <= 64))
+        && data.language is string && data.language.size() >= 1 && data.language.size() <= 20
+        && (data.durationSec is int || data.durationSec is float) && data.durationSec >= 0
+        && data.audioData is string && data.audioData.size() >= 10 && data.audioData.size() <= 800000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGameScore(data, userId) {
+      return data.keys().hasAll(['userId', 'gameId', 'highScore', 'gamesPlayed', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'gameId', 'highScore', 'gamesPlayed', 'updatedAt'])
+        && data.userId is string && data.userId == userId
+        && data.gameId in ['bike', 'airplane', 'car']
+        && (data.highScore is int || data.highScore is float) && data.highScore >= 0
+        && (data.gamesPlayed is int || data.gamesPlayed is float) && data.gamesPlayed >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShopTransaction(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'type', 'date', 'description', 'amount', 'paymentMethod', 'category', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'type', 'date', 'description', 'amount', 'paymentMethod', 'category', 'createdAt'
+        ])
+        && data.userId is string && data.userId == userId
+        && data.type in ['earning', 'expense']
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 300
+        && (data.amount is int || data.amount is float) && data.amount > 0
+        && data.paymentMethod in ['Cash', 'JazzCash', 'Easypaisa', 'Bank', 'Credit']
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+        && data.createdAt is timestamp;
+    }
+
+    function isValidKhataCustomer(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'name', 'previousBalance', 'totalBilled', 'totalPaid',
+          'remainingBalance', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'name', 'phone', 'previousBalance', 'totalBilled', 'totalPaid',
+          'remainingBalance', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (data.previousBalance is int || data.previousBalance is float) && data.previousBalance >= 0
+        && (data.totalBilled is int || data.totalBilled is float) && data.totalBilled >= 0
+        && (data.totalPaid is int || data.totalPaid is float) && data.totalPaid >= 0
+        && (data.remainingBalance is int || data.remainingBalance is float)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKhataEntry(data, userId, customerId) {
+      return data.keys().hasAll([
+          'userId', 'customerId', 'entryType', 'itemDescription', 'totalBill', 'amountPaid', 'date', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'customerId', 'entryType', 'itemDescription', 'totalBill', 'amountPaid', 'date', 'createdAt'
+        ])
+        && data.userId is string && data.userId == userId
+        && data.customerId is string && data.customerId == customerId
+        && data.entryType in ['purchase', 'payment']
+        && data.itemDescription is string && data.itemDescription.size() >= 1 && data.itemDescription.size() <= 300
+        && (data.totalBill is int || data.totalBill is float) && data.totalBill >= 0
+        && (data.amountPaid is int || data.amountPaid is float) && data.amountPaid >= 0
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPromptSet(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'mode', 'topic', 'style', 'aspectRatio', 'promptCount', 'resultJson', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'mode', 'topic', 'summary', 'style', 'aspectRatio', 'promptCount', 'resultJson', 'createdAt'
+        ])
+        && data.userId is string && data.userId == userId
+        && data.mode in ['image', 'video', 'short3d', 'short2d']
+        && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 200
+        && (!('summary' in data) || (data.summary is string && data.summary.size() <= 2000))
+        && data.style is string && data.style.size() >= 1 && data.style.size() <= 80
+        && data.aspectRatio is string && data.aspectRatio.size() >= 1 && data.aspectRatio.size() <= 20
+        && (data.promptCount is int || data.promptCount is float) && data.promptCount >= 1 && data.promptCount <= 30
+        && data.resultJson is string && data.resultJson.size() >= 2 && data.resultJson.size() <= 40000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCustomFarman(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'farmanId', 'category', 'title', 'urdu', 'source', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'farmanId', 'category', 'title', 'urdu', 'arabic', 'english', 'source', 'createdAt'
+        ])
+        && data.userId is string && data.userId == userId
+        && data.farmanId is string && isValidId(data.farmanId) && data.farmanId.size() <= 64
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.urdu is string && data.urdu.size() >= 1 && data.urdu.size() <= 2000
+        && (!('arabic' in data) || (data.arabic is string && data.arabic.size() <= 2000))
+        && (!('english' in data) || (data.english is string && data.english.size() <= 2000))
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    // User Root Profile & Subcollections
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'language', 'soundEnabled',
+          'introEnabled', 'themeAccent', 'openingCash', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /usedFarmans/{farmanId} {
+        allow get: if isValidId(userId) && isValidId(farmanId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(farmanId)
+          && isOwner(userId)
+          && isValidUsedFarman(incoming(), userId)
+          && incoming().farmanId == farmanId
+          && incoming().usedAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(farmanId) && isOwner(userId);
+      }
+
+      match /gallery/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(itemId)
+          && isOwner(userId)
+          && isValidGalleryItem(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+      }
+
+      match /stories/{storyId} {
+        allow get: if isValidId(userId) && isValidId(storyId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(storyId)
+          && isOwner(userId)
+          && isValidFarmanStory(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(storyId)
+          && isOwner(userId)
+          && isValidFarmanStory(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['scenes', 'title']);
+        allow delete: if isValidId(userId) && isValidId(storyId) && isOwner(userId);
+      }
+
+      match /recordings/{recId} {
+        allow get: if isValidId(userId) && isValidId(recId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(recId)
+          && isOwner(userId)
+          && isValidVoiceRecording(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(recId) && isOwner(userId);
+      }
+
+      match /gameScores/{gameId} {
+        allow get: if isValidId(userId) && isValidId(gameId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(gameId)
+          && isOwner(userId)
+          && isValidGameScore(incoming(), userId)
+          && incoming().gameId == gameId
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(gameId)
+          && isOwner(userId)
+          && isValidGameScore(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().gameId == existing().gameId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['highScore', 'gamesPlayed', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /transactions/{txId} {
+        allow get: if isValidId(userId) && isValidId(txId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(txId)
+          && isOwner(userId)
+          && isValidShopTransaction(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(txId)
+          && isOwner(userId)
+          && isValidShopTransaction(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'type', 'date', 'description', 'amount', 'paymentMethod', 'category'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(txId) && isOwner(userId);
+      }
+
+      match /customers/{customerId} {
+        allow get: if isValidId(userId) && isValidId(customerId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(customerId)
+          && isOwner(userId)
+          && isValidKhataCustomer(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(customerId)
+          && isOwner(userId)
+          && isValidKhataCustomer(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'phone', 'previousBalance', 'totalBilled', 'totalPaid', 'remainingBalance', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(customerId) && isOwner(userId);
+
+        match /entries/{entryId} {
+          allow get: if isValidId(userId) && isValidId(customerId) && isValidId(entryId) && isOwner(userId);
+          allow list: if isValidId(userId) && isValidId(customerId) && isOwner(userId) && existing().userId == request.auth.uid;
+          allow create: if isValidId(userId) && isValidId(customerId) && isValidId(entryId)
+            && isOwner(userId)
+            && isValidKhataEntry(incoming(), userId, customerId)
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/customers/$(customerId));
+          allow update: if isValidId(userId) && isValidId(customerId) && isValidId(entryId)
+            && isOwner(userId)
+            && isValidKhataEntry(incoming(), userId, customerId)
+            && incoming().userId == existing().userId
+            && incoming().customerId == existing().customerId
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'entryType', 'itemDescription', 'totalBill', 'amountPaid', 'date'
+            ]);
+          allow delete: if isValidId(userId) && isValidId(customerId) && isValidId(entryId) && isOwner(userId);
+        }
+      }
+
+      match /promptSets/{setId} {
+        allow get: if isValidId(userId) && isValidId(setId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(setId)
+          && isOwner(userId)
+          && isValidPromptSet(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(setId) && isOwner(userId);
+      }
+
+      match /customFarmans/{farmanId} {
+        allow get: if isValidId(userId) && isValidId(farmanId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(farmanId)
+          && isOwner(userId)
+          && isValidCustomFarman(incoming(), userId)
+          && incoming().farmanId == farmanId
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(farmanId) && isOwner(userId);
+      }
+    }
+  }
+}

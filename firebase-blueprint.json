@@ -1,0 +1,227 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile, studio preferences, and shop opening cash balance.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 150 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "language": { "type": "string", "enum": ["en", "ur", "roman"] },
+        "soundEnabled": { "type": "boolean" },
+        "introEnabled": { "type": "boolean" },
+        "themeAccent": { "type": "string", "enum": ["royal", "gold", "electric"] },
+        "openingCash": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "language", "soundEnabled", "introEnabled", "themeAccent", "openingCash", "createdAt", "updatedAt"]
+    },
+    "UsedFarman": {
+      "title": "UsedFarman",
+      "description": "Permanent record of a Farman selected by the user so it is never repeated in available list.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "farmanId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "usedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "farmanId", "title", "category", "usedAt"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "AI image generated and saved to the user's private studio gallery.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "enhancedPrompt": { "type": "string", "maxLength": 3000 },
+        "style": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "aspectRatio": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "imageData": { "type": "string", "minLength": 10, "maxLength": 800000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "prompt", "style", "aspectRatio", "imageData", "createdAt"]
+    },
+    "FarmanStory": {
+      "title": "FarmanStory",
+      "description": "Generated 3-scene cartoon story derived from a verified Farman.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "farmanId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "farmanUrdu": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "farmanArabic": { "type": "string", "maxLength": 2000 },
+        "fullStoryUrdu": { "type": "string", "minLength": 1, "maxLength": 5000 },
+        "charactersSummary": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "bgmSuggestion": { "type": "string", "maxLength": 300 },
+        "transitions": { "type": "string", "maxLength": 500 },
+        "scenes": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "farmanId", "title", "farmanUrdu", "fullStoryUrdu", "charactersSummary", "scenes", "createdAt"]
+    },
+    "VoiceRecording": {
+      "title": "VoiceRecording",
+      "description": "Saved narration or user voice recording in WAV/WebM data URL format.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "storyId": { "type": "string", "maxLength": 64 },
+        "language": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "durationSec": { "type": "number" },
+        "audioData": { "type": "string", "minLength": 10, "maxLength": 800000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "language", "durationSec", "audioData", "createdAt"]
+    },
+    "GameScore": {
+      "title": "GameScore",
+      "description": "Per-game high score and play count for 3D mini games.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gameId": { "type": "string", "enum": ["bike", "airplane", "car"] },
+        "highScore": { "type": "number" },
+        "gamesPlayed": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "gameId", "highScore", "gamesPlayed", "updatedAt"]
+    },
+    "ShopTransaction": {
+      "title": "ShopTransaction",
+      "description": "Shop income or expense entry for Hisab Kitab.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["earning", "expense"] },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "JazzCash", "Easypaisa", "Bank", "Credit"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "date", "description", "amount", "paymentMethod", "category", "createdAt"]
+    },
+    "KhataCustomer": {
+      "title": "KhataCustomer",
+      "description": "Customer credit ledger account in Hisab Kitab.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "previousBalance": { "type": "number" },
+        "totalBilled": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "previousBalance", "totalBilled", "totalPaid", "remainingBalance", "createdAt", "updatedAt"]
+    },
+    "KhataEntry": {
+      "title": "KhataEntry",
+      "description": "Individual purchase or payment entry inside a customer Khata account.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entryType": { "type": "string", "enum": ["purchase", "payment"] },
+        "itemDescription": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "totalBill": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerId", "entryType", "itemDescription", "totalBill", "amountPaid", "date", "createdAt"]
+    },
+    "PromptSet": {
+      "title": "PromptSet",
+      "description": "Saved AI Cartoon or Sec-by-Sec Video Prompt batch.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["image", "video", "short3d", "short2d"] },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "style": { "type": "string", "maxLength": 80 },
+        "aspectRatio": { "type": "string", "maxLength": 20 },
+        "promptCount": { "type": "number" },
+        "resultJson": { "type": "string", "maxLength": 40000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "mode", "topic", "style", "aspectRatio", "promptCount", "resultJson", "createdAt"]
+    },
+    "CustomFarman": {
+      "title": "CustomFarman",
+      "description": "User-created custom Farman entry saved in their private library for story and prompt generation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "farmanId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "urdu": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "arabic": { "type": "string", "maxLength": 2000 },
+        "english": { "type": "string", "maxLength": 2000 },
+        "source": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "farmanId", "category", "title", "urdu", "source", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and studio preferences."
+    },
+    "/users/{userId}/usedFarmans/{farmanId}": {
+      "schema": { "$ref": "#/entities/UsedFarman" },
+      "description": "Permanent no-repeat tracking of selected Farman entries."
+    },
+    "/users/{userId}/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Saved AI-generated images in user's private gallery."
+    },
+    "/users/{userId}/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/FarmanStory" },
+      "description": "Saved 3-scene Farman cartoon stories."
+    },
+    "/users/{userId}/recordings/{recId}": {
+      "schema": { "$ref": "#/entities/VoiceRecording" },
+      "description": "Saved voice-over narration and audio mixes."
+    },
+    "/users/{userId}/gameScores/{gameId}": {
+      "schema": { "$ref": "#/entities/GameScore" },
+      "description": "High scores for 3D Bike, Airplane, and Car games."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/ShopTransaction" },
+      "description": "Private shop earnings and expenses ledger."
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/KhataCustomer" },
+      "description": "Private Khata customer credit accounts."
+    },
+    "/users/{userId}/customers/{customerId}/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/KhataEntry" },
+      "description": "Private line-item purchase and payment entries per Khata customer."
+    },
+    "/users/{userId}/promptSets/{setId}": {
+      "schema": { "$ref": "#/entities/PromptSet" },
+      "description": "Saved AI Cartoon and Video prompt batches."
+    },
+    "/users/{userId}/customFarmans/{farmanId}": {
+      "schema": { "$ref": "#/entities/CustomFarman" },
+      "description": "User-added custom Farman entries for story and prompt generation."
+    }
+  }
+}
