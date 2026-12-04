@@ -154,7 +154,8 @@ CRITICAL RULES:
 1. Keep character descriptions (face, hair, beard/hijab if any, clothes, exact colors, ages) 100% consistent across all 3 scenes.
 2. Every imagePrompt must be a rich, self-contained English AI image prompt ready to copy-paste into an image generator, repeating the full character visual anchors and ${styleLabel} rendering details.
 3. fullStoryUrdu and each scene's voiceOverUrdu must be written in natural, respectful, clear Urdu script.
-4. Keep voiceOverUrdu concise and engaging for voice narration.`;
+4. Keep voiceOverUrdu concise and engaging for voice narration.
+5. For EACH of the 3 scenes, also write a standalone 10-second video prompt (videoPrompt10s) divided second-by-second (0s-1s, 1s-2s, ..., 9s-10s) so each scene can be used as its own separate 10-second AI video prompt.`;
 
   const response = await ai.models.generateContent({
     model: 'gemini-4-hydrogen',
@@ -179,6 +180,10 @@ CRITICAL RULES:
                 sceneTitle: { type: Type.STRING },
                 descriptionUrdu: { type: Type.STRING },
                 imagePrompt: { type: Type.STRING },
+                videoPrompt10s: {
+                  type: Type.STRING,
+                  description: 'Standalone 10-second video prompt for this scene divided second-by-second (0s-1s to 9s-10s)',
+                },
                 characterConsistencyNote: { type: Type.STRING },
                 cameraAngle: { type: Type.STRING },
                 backgroundAndLighting: { type: Type.STRING },
@@ -215,6 +220,7 @@ export interface CartoonPromptInput {
   aspectRatio: string;
   style: string;
   promptPhotos?: UploadedPhotoPayload[][]; // [promptIndex 0..2][photoIndex 0..1]
+  targetPromptIndex?: 1 | 2 | 3; // optional: generate/regenerate a single separate 10s prompt
 }
 
 function parseDataUrlToInlinePart(photo: UploadedPhotoPayload) {
@@ -244,22 +250,23 @@ export async function generateCartoonPrompts(input: CartoonPromptInput) {
   const systemInstruction = `You are a master AI video director and prompt engineer.
 Rules:
 1. Do NOT ask for or invent unnecessary manual character reference sheets when reference photos are provided — inspect the uploaded photos directly and describe the exact motion, action, expressions, lighting, and transitions between Photo 1 and Photo 2 of each prompt.
-2. When generating 10-second video prompts, ALWAYS return EXACTLY 3 prompts (Prompt 1, Prompt 2, Prompt 3).
-3. Each of the 3 prompts MUST represent a 10-second video clip (10 seconds total) and MUST be divided into EXACTLY 10 individual 1-second steps (second 1 through second 10: 0s-1s, 1s-2s, ..., 9s-10s) clearly specifying what happens in every single second.
-4. Keep any Urdu dialogue concise (max 8-10 words) and directly tied to the scene.
-5. Make each prompt's masterPrompt self-contained and ready to copy-paste into an AI image-to-video generator.`;
+2. Each generated video prompt MUST be completely SEPARATE, independent, and standalone (never reference "the previous clip" or merge prompts together — the user pastes each prompt individually into an AI video tool).
+3. Every prompt MUST be 10 seconds long (10 Seconds) and MUST be divided into EXACTLY 10 individual 1-second steps (second 1 through second 10: 0s-1s, 1s-2s, ..., 9s-10s) clearly specifying what happens in every single second.
+4. Inside masterPrompt, include a complete standalone 10-second prompt formatted cleanly with the 0s-1s through 9s-10s action flow so the user can copy-paste that single prompt directly.
+5. Keep any Urdu dialogue concise (max 8-10 words) and directly tied to the scene.`;
 
   if (!isImageMode) {
     const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
     const groups = Array.isArray(input.promptPhotos) ? input.promptPhotos.slice(0, 3) : [];
     const photoSummaryLines: string[] = [];
+    const indicesToGenerate = input.targetPromptIndex ? [input.targetPromptIndex - 1] : [0, 1, 2];
 
-    for (let pIdx = 0; pIdx < 3; pIdx++) {
+    for (const pIdx of indicesToGenerate) {
       const photos = Array.isArray(groups[pIdx]) ? groups[pIdx].slice(0, 2) : [];
       if (photos.length > 0) {
         photoSummaryLines.push(`Prompt ${pIdx + 1}: ${photos.length} photo(s) attached below.`);
         parts.push({
-          text: `Reference Photo(s) specifically for PROMPT ${pIdx + 1} (10-second clip ${pIdx + 1}):`,
+          text: `Reference Photo(s) specifically for SEPARATE PROMPT ${pIdx + 1} (10-second clip ${pIdx + 1}):`,
         });
         photos.forEach((ph, imgIdx) => {
           const inlinePart = parseDataUrlToInlinePart(ph);
@@ -273,8 +280,14 @@ Rules:
       }
     }
 
-    const instructionText = `Generate EXACTLY 3 Video Prompts (Prompt 1, Prompt 2, Prompt 3).
-Each prompt MUST be 10 seconds long, and MUST be divided second-by-second into 10 individual seconds (Second 1 to Second 10) explaining clearly what happens in every single second.
+    const instructionText = input.targetPromptIndex
+      ? `Generate ONLY 1 SEPARATE Video Prompt for Prompt #${input.targetPromptIndex} (promptNumber: ${input.targetPromptIndex}).
+This prompt MUST be 10 seconds long, standalone, and divided second-by-second into 10 individual seconds (Second 1 to Second 10).`
+      : `Generate EXACTLY 3 SEPARATE, STANDALONE Video Prompts (Prompt 1, Prompt 2, Prompt 3).
+Each prompt MUST be completely independent and standalone (10 seconds each), and MUST be divided second-by-second into 10 individual seconds (Second 1 to Second 10) explaining clearly what happens in every single second.`;
+
+    parts.push({
+      text: `${instructionText}
 
 Topic / Title: ${input.topic}
 Story / Context: ${input.whatHappened}
@@ -284,13 +297,12 @@ Uploaded Photos Mapping:
 ${photoSummaryLines.join('\n')}
 
 CRITICAL REQUIREMENTS:
-- Produce "prompts" array with EXACTLY 3 items (promptNumber 1, 2, 3).
-- Each prompt item has "duration": "10 Seconds".
-- Each prompt item MUST inspect its own 2 uploaded photos (Photo 1 -> Photo 2) if provided, describing how the scene starts from Photo 1 and smoothly progresses/transitions toward Photo 2 (or uses both photos as visual anchors) with NO manual character reference needed.
+- Produce "prompts" array with ${input.targetPromptIndex ? `1 item (promptNumber: ${input.targetPromptIndex})` : 'EXACTLY 3 separate items (promptNumber: 1, 2, 3)'}.
+- Each prompt item MUST have "duration": "10 Seconds".
+- Each prompt item MUST inspect ONLY its own 2 uploaded photos (Photo 1 -> Photo 2) if provided, describing how the 10-second clip animates from Photo 1 to Photo 2 with NO manual character reference needed.
 - Each prompt item MUST include "seconds": an array of EXACTLY 10 objects (second: 1 to 10, timeRange: "0s-1s" through "9s-10s") detailing action (what happens in that exact second), camera, and audioOrDialogue.
-- Each prompt item MUST include "masterPrompt": a complete copy-paste 10-second video prompt summarizing the visual flow from 0s to 10s.`;
-
-    parts.push({ text: instructionText });
+- Each prompt item MUST include "masterPrompt": a complete, standalone, ready-to-paste 10-second video prompt containing the full visual description and 0s-10s progression for that clip alone.`,
+    });
 
     const response = await ai.models.generateContent({
       model: 'gemini-4-hydrogen',

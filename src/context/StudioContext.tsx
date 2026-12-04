@@ -68,6 +68,7 @@ export interface StoryScene {
   backgroundAndLighting: string;
   expressions: string;
   voiceOverUrdu: string;
+  videoPrompt10s?: string;
   imageUrl?: string;
 }
 

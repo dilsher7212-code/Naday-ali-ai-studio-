@@ -156,14 +156,18 @@ app.post('/api/ai/cartoon-prompts', async (req, res) => {
     if (!body.topic && !body.whatHappened && !hasAnyPhotos) {
       return res.status(400).json({ error: 'Please provide a topic/story or upload photos.' });
     }
+    const idxNum = Number(body.targetPromptIndex);
+    const targetPromptIndex: 1 | 2 | 3 | undefined =
+      idxNum === 1 || idxNum === 2 || idxNum === 3 ? idxNum : undefined;
     const result = await generateCartoonPrompts({
       mode: body.mode || 'video',
       topic: String(body.topic || 'Photo-Based 10s Story'),
-      whatHappened: String(body.whatHappened || 'Create 3 connected 10-second video prompts based on the uploaded photos.'),
+      whatHappened: String(body.whatHappened || 'Create separate 10-second video prompts based on the uploaded photos.'),
       count: Number(body.count) || 3,
       aspectRatio: String(body.aspectRatio || '9:16 YouTube Shorts'),
       style: String(body.style || '3D Pixar Cartoon'),
       promptPhotos,
+      targetPromptIndex,
     });
     return res.json(result);
   } catch (err) {

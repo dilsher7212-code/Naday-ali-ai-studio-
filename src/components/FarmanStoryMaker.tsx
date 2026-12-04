@@ -55,6 +55,7 @@ export const FarmanStoryMaker: React.FC<FarmanStoryMakerProps> = ({
   const [saving, setSaving] = useState(false);
   const [savedOk, setSavedOk] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [copiedVideoIdx, setCopiedVideoIdx] = useState<number | null>(null);
 
   // Inline custom Farman composer
   const [customOpen, setCustomOpen] = useState(false);
@@ -206,7 +207,8 @@ export const FarmanStoryMaker: React.FC<FarmanStoryMakerProps> = ({
           `Camera Angle: ${s.cameraAngle}\n` +
           `Background & Lighting: ${s.backgroundAndLighting}\n` +
           `Expressions: ${s.expressions}\n` +
-          `AI Image Prompt: ${s.imagePrompt}`
+          `AI Image Prompt: ${s.imagePrompt}` +
+          (s.videoPrompt10s ? `\nSeparate 10s Video Prompt (Sec 1-10):\n${s.videoPrompt10s}` : '')
       ),
     ].join('\n');
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
@@ -549,24 +551,54 @@ export const FarmanStoryMaker: React.FC<FarmanStoryMakerProps> = ({
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-white/10 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-purple-300">AI Image Prompt</span>
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(sc.imagePrompt);
-                        setCopiedIdx(idx);
-                        setTimeout(() => setCopiedIdx(null), 1500);
-                      }}
-                      className="text-[11px] text-slate-300 hover:text-white inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      {copiedIdx === idx ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                      Copy
-                    </button>
+                <div className="pt-2 border-t border-white/10 space-y-3">
+                  {sc.videoPrompt10s && (
+                    <div className="space-y-1.5 rounded-xl bg-amber-400/10 border border-amber-400/30 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-amber-300">
+                          Separate 10s Video Prompt — Prompt {idx + 1} (Sec 1–10)
+                        </span>
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(sc.videoPrompt10s || '');
+                            setCopiedVideoIdx(idx);
+                            setTimeout(() => setCopiedVideoIdx(null), 1500);
+                          }}
+                          className="text-[11px] text-amber-200 hover:text-white inline-flex items-center gap-1 cursor-pointer shrink-0"
+                        >
+                          {copiedVideoIdx === idx ? (
+                            <Check className="w-3 h-3 text-emerald-400" />
+                          ) : (
+                            <Copy className="w-3 h-3" />
+                          )}
+                          Copy 10s Prompt
+                        </button>
+                      </div>
+                      <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">
+                        {sc.videoPrompt10s}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-purple-300">AI Image Prompt</span>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(sc.imagePrompt);
+                          setCopiedIdx(idx);
+                          setTimeout(() => setCopiedIdx(null), 1500);
+                        }}
+                        className="text-[11px] text-slate-300 hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        {copiedIdx === idx ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                        Copy
+                      </button>
+                    </div>
+                    <p className="text-xs text-slate-400 leading-relaxed bg-black/40 rounded-lg p-2.5">
+                      {sc.imagePrompt}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed bg-black/40 rounded-lg p-2.5">
-                    {sc.imagePrompt}
-                  </p>
                 </div>
               </div>
             ))}
